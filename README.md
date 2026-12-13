@@ -13,3 +13,7 @@ Hand in: `MAKEFUN_OUTPUT_DIR=out node main.ts` (Node 22+) writes `out/dossier.js
 with the vendored make.fun library (`vendor/makefun-game.ts`, unchanged).
 
 MIT licensed. All art, names and code are original.
+
+[![make.fun bounty](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200)
+[![make.fun rank](https://make.fun/badge/best-fishing-game-20261213-1200/kurniaarfandi99/fishing-game/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200)
+[![make.fun reward](https://make.fun/badge/best-fishing-game-20261213-1200/kurniaarfandi99/fishing-game/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200)
