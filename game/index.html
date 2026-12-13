@@ -1,0 +1,71 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ember Lake — One Good Day of Fishing</title>
+<style>html,body{margin:0;height:100%;background:#0b2e3a;font-family:Georgia,serif}canvas{display:block;margin:auto;box-shadow:0 0 40px #000}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas><script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const W=1280,H=720;let t=0,state='ready',msg='Click / SPACE to cast',power=0,dir=1;
+let hook={x:0,y:0},fish=null,catches=[],coins=0,day=180,biteAt=0,reel=0,tension=0,score=0;
+const species=[['Sunny Perch','#f4b942',8,1.2],['Ember Trout','#e4572e',18,2.4],['Moon Carp','#9db4c0',26,3.6],['Glass Eel','#7fd1c0',42,2.0],['Old King Catfish','#6b4f9e',90,7.5],['Golden Koi','#ffd700',150,4.0]];
+const fishes=[];for(let i=0;i<14;i++)fishes.push({x:Math.random()*900+300,y:430+Math.random()*230,s:species[i%6],v:(Math.random()*.8+.3)*(i%2?1:-1),ph:Math.random()*6});
+function rr(a,b,w,h,r){x.beginPath();x.roundRect(a,b,w,h,r)}
+function drawFish(f,s=1){x.save();x.translate(f.x,f.y);x.scale((f.v<0?-1:1)*s,s);x.fillStyle=f.s[1];
+ x.beginPath();x.ellipse(0,0,34,15,0,0,7);x.fill();x.beginPath();x.moveTo(-30,0);x.lineTo(-52,-16);x.lineTo(-52,16);x.closePath();x.fill();
+ x.fillStyle='#fff';x.beginPath();x.arc(18,-4,5,0,7);x.fill();x.fillStyle='#123';x.beginPath();x.arc(19,-4,2.5,0,7);x.fill();
+ x.strokeStyle='rgba(0,0,0,.35)';x.beginPath();x.arc(8,0,13,-1,1);x.stroke();x.restore()}
+function scene(){let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f7c873');g.addColorStop(.42,'#f2e3b3');g.addColorStop(.43,'#2e7d9b');g.addColorStop(1,'#0d3b57');
+ x.fillStyle=g;x.fillRect(0,0,W,H);
+ x.fillStyle='#fff3b0';x.beginPath();x.arc(1120,95,52,0,7);x.fill();
+ x.fillStyle='#5b7f5a';x.beginPath();x.moveTo(0,310);x.lineTo(260,190);x.lineTo(520,310);x.closePath();x.fill();
+ x.fillStyle='#476b52';x.beginPath();x.moveTo(380,310);x.lineTo(700,170);x.lineTo(1020,310);x.closePath();x.fill();
+ for(let i=0;i<26;i++){let px=40+i*49,py=285+((i*37)%35);x.fillStyle='#2f5d3a';x.beginPath();x.moveTo(px,py-58);x.lineTo(px-16,py);x.lineTo(px+16,py);x.fill()}
+ x.fillStyle='rgba(255,255,255,.20)';for(let i=0;i<40;i++){let y=340+(i*53)%350;x.fillRect((i*173+t*(10+i%5))%W,y,55,3)}
+ x.fillStyle='#8a5a33';x.fillRect(0,330,300,18);for(let i=0;i<6;i++)x.fillRect(25+i*48,348,14,90);
+ // angler
+ x.fillStyle='#274156';x.fillRect(205,255,34,72);x.fillStyle='#f2c49b';x.beginPath();x.arc(222,238,20,0,7);x.fill();
+ x.fillStyle='#c0392b';x.fillRect(196,218,54,10);x.fillRect(208,200,30,20);
+ x.strokeStyle='#3b2416';x.lineWidth=5;x.beginPath();x.moveTo(235,285);x.quadraticCurveTo(390,190,545,205);x.stroke();
+ // line + hook
+ let tip={x:545,y:205};let hx=state==='ready'?545:hook.x,hy=state==='ready'?300:hook.y;
+ x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;x.beginPath();x.moveTo(tip.x,tip.y);x.lineTo(hx,hy);x.stroke();
+ x.fillStyle='#e74c3c';x.beginPath();x.arc(hx,hy,7,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(hx,hy-3,7,Math.PI,0);x.fill();
+ fishes.forEach(f=>drawFish(f,.8+((f.s[3])*.08)));
+ if(fish&&(state==='hooked'||state==='caught'))drawFish({x:hx,y:hy+22,s:fish.s,v:1},1.15);
+ // HUD
+ x.fillStyle='rgba(8,32,44,.88)';rr(18,16,430,92,14);x.fill();x.fillStyle='#fff';x.font='bold 30px Georgia';x.fillText('🎣 Ember Lake',36,54);
+ x.font='20px Georgia';x.fillText(`Caught: ${catches.length}   Coins: ${coins}   Day: ${Math.max(0,Math.ceil(day))}s`,36,88);
+ x.fillStyle='rgba(8,32,44,.88)';rr(880,16,382,250,14);x.fill();x.fillStyle='#ffd97a';x.font='bold 22px Georgia';x.fillText('🧺 Catch Log & Shop',902,50);
+ x.fillStyle='#fff';x.font='18px Georgia';let tot=catches.reduce((a,c)=>a+c[2],0);
+ catches.slice(-6).forEach((c,i)=>x.fillText(`${c[0]}  ${c[3]}kg  — ${c[2]} coins`,902,84+i*27));
+ x.fillStyle='#ffd97a';x.fillText(`Day's worth: ${tot} coins`,902,248);
+ x.fillStyle='rgba(0,0,0,.55)';rr(340,640,600,52,26);x.fill();x.fillStyle='#fff';x.font='bold 24px Georgia';x.textAlign='center';x.fillText(msg,640,674);x.textAlign='left';
+ if(state==='aim'){x.fillStyle='#333';x.fillRect(440,610,400,18);x.fillStyle='#f4b942';x.fillRect(440,610,400*power,18)}
+ if(state==='hooked'){x.fillStyle='#333';x.fillRect(440,600,400,20);x.fillStyle=tension>.8?'#e74c3c':'#2ecc71';x.fillRect(440,600,400*tension,20);
+  x.fillStyle='#fff';x.font='18px Georgia';x.fillText('Hold SPACE / mouse to reel — ease off in the red!',455,592)}
+ if(day<=0){x.fillStyle='rgba(0,0,0,.72)';x.fillRect(0,0,W,H);x.fillStyle='#ffd97a';x.font='bold 54px Georgia';x.textAlign='center';
+  x.fillText('🌅 Day Complete!',640,300);x.fillStyle='#fff';x.font='30px Georgia';
+  x.fillText(`You caught ${catches.length} fish worth ${tot} coins`,640,360);x.fillText('Press R to fish another day',640,420);x.textAlign='left'}
+}
+function cast(){state='waiting';hook={x:620+power*520,y:330};biteAt=t+1.5+Math.random()*3.5;msg='Waiting… watch the bobber';}
+function press(){if(day<=0)return;if(state==='ready'){state='aim';power=0;msg='Release to cast!'}else if(state==='bite'){state='hooked';fish=fishes[Math.floor(Math.random()*fishes.length)];tension=.35;reel=0;msg='Hooked! Reel it in!'} }
+function release(){if(state==='aim')cast()}
+let held=false;
+addEventListener('keydown',e=>{if(e.code==='Space'&&!held){held=true;press()}if(e.code==='KeyR'&&day<=0){day=180;catches=[];coins=0;state='ready';msg='Click / SPACE to cast'}});
+addEventListener('keyup',e=>{if(e.code==='Space'){held=false;release()}});
+cv.onmousedown=()=>{held=true;press()};cv.onmouseup=()=>{held=false;release()};
+let last=performance.now();
+function loop(now){let dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;if(day>0)day-=dt;
+ fishes.forEach(f=>{f.x+=f.v;f.y+=Math.sin(t*2+f.ph)*.25;if(f.x>1240)f.v=-Math.abs(f.v);if(f.x<330)f.v=Math.abs(f.v)});
+ if(state==='aim'){power+=dir*dt*1.4;if(power>1){power=1;dir=-1}if(power<0){power=0;dir=1}}
+ if(state==='waiting'){hook.y=330+Math.sin(t*3)*5;if(t>biteAt){state='bite';msg='❗ BITE! Press SPACE / click NOW!';setTimeout(()=>{if(state==='bite'){state='ready';msg='It got away… cast again'}},900)}}
+ if(state==='hooked'){tension+=held?dt*.55:-dt*.45;tension=Math.max(0,Math.min(1.05,tension));reel+=held?dt*(tension>.85?.15:.5):0;
+  hook.x-=held?dt*70:0;hook.y-=held?dt*45:-dt*8;
+  if(tension>=1){state='ready';msg='💥 Line snapped! Cast again';fish=null}
+  else if(reel>=1){let c=[fish.s[0],fish.s[1],fish.s[2],fish.s[3]];catches.push(c);coins+=c[2];state='caught';msg=`✅ Caught ${c[0]}! +${c[2]} coins`;
+   setTimeout(()=>{if(state==='caught'){state='ready';msg='Click / SPACE to cast';fish=null}},1600)}}
+ scene();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+// demo states for screenshots: ?demo=1 hooked, ?demo=2 caught+log
+const demo=new URLSearchParams(location.search).get('demo');
+if(demo){catches=[species[0],species[1],species[3],species[4]].map(s=>[s[0],s[1],s[2],s[3]]);coins=catches.reduce((a,c)=>a+c[2],0);
+ if(demo==='1'){state='hooked';fish=fishes[5];hook={x:860,y:470};tension=.62;msg='Hooked! Reel it in!'}
+ if(demo==='2'){state='caught';fish=fishes[5];hook={x:600,y:360};msg='✅ Caught Old King Catfish! +90 coins'}}
+</script></body></html>
