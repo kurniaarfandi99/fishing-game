@@ -1,0 +1,38 @@
+name: Extract bundle
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract bundle into repository root
+        run: |
+          set -eux
+          rm -rf /tmp/bundle
+          mkdir -p /tmp/bundle
+          tar -xzf fishing-game-bundle.tar.gz -C /tmp/bundle
+          find /tmp/bundle -maxdepth 3 -print | sort
+          src=/tmp/bundle
+          if [ ! -e "$src/README.md" ] && [ ! -e "$src/README" ]; then
+            for d in "$src"/*/; do
+              if [ -e "${d}README.md" ] || [ -e "${d}README" ]; then
+                src="${d%/}"
+                break
+              fi
+            done
+          fi
+          rm -rf "$src/__MACOSX" "$src/.git"
+          cp -a "$src"/. ./
+          rm -f fishing-game-bundle.tar.gz
+          rm -f .github/workflows/extract-bundle.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          find . -path ./.git -prune -o -type f -print | sort
+          ls README*
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add fishing-game files"
+          git push
